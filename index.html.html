@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DYTIS: Human vs. The Consigliere</title>
+<link rel="icon" href="consigliere.png">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0d0d0d;color:#f0ede8;font-family:'Barlow Condensed',sans-serif;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wm{font-family:'Bebas Neue',sans-serif;color:#d4a017;letter-spacing:.08em}
+header{padding:.7rem 1rem;border-bottom:1px solid #272727;display:flex;justify-content:space-between;align-items:center}
+header .wm{font-size:1.8rem}header small{color:#555;letter-spacing:.18em;text-transform:uppercase;font-size:.6rem;font-weight:700}
+.screen{display:none;flex:1;min-height:0;flex-direction:column}.on{display:flex}
+#setup{padding:1.2rem;gap:1rem;overflow:auto}
+h2{font-family:'Bebas Neue';font-size:1.6rem;font-weight:400}
+.chips{display:flex;flex-direction:column;gap:.5rem}
+.chip,.side{background:#1a1a1a;border:1px solid #272727;border-left:2px solid #d4a017;color:#f0ede8;padding:.7rem;font:700 .95rem 'Barlow Condensed';text-align:left;cursor:pointer}
+.chip.sel,.side.sel{background:#d4a017;color:#0d0d0d}
+.row{display:flex;gap:.5rem}.side{flex:1;text-align:center;letter-spacing:.15em;text-transform:uppercase}
+input{background:#1a1a1a;border:1px solid #272727;color:#f0ede8;padding:.7rem;font:500 1rem 'Barlow Condensed';width:100%}
+.go{background:#d4a017;color:#0d0d0d;border:0;padding:.9rem;font:700 1rem 'Barlow Condensed';letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+.go:disabled{background:#272727;color:#555}
+#bar{padding:.5rem 1rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;border-bottom:1px solid #272727;font-weight:700;font-size:.85rem}
+#bar button{background:none;border:1px solid #272727;color:#888;padding:.3rem .6rem;font:700 .7rem 'Barlow Condensed';letter-spacing:.12em;text-transform:uppercase}
+#cam{display:none;position:absolute;top:92px;right:10px;width:96px;height:128px;object-fit:cover;transform:scaleX(-1);border:2px solid #d4a017;border-radius:8px;z-index:5;background:#000}
+#msgs{flex:1;overflow:auto;padding:1rem;display:flex;flex-direction:column;gap:.8rem}
+.m{max-width:85%;padding:.6rem .8rem;background:#1a1a1a;border-left:2px solid #272727;font-size:1rem;line-height:1.25}
+.m.u{align-self:flex-end;border-left:0;border-right:2px solid #d4a017}
+.b{display:flex;gap:.5rem;align-items:flex-start}.b img{width:40px;height:40px;border-radius:50%;border:2px solid #d4a017;object-fit:cover}
+.b .m{border-left:2px solid #c0392b}.nm{font-size:.55rem;letter-spacing:.18em;text-transform:uppercase;color:#555;font-weight:700;margin-bottom:.2rem}
+.sys{align-self:center;color:#555;font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;font-weight:700;text-align:center}
+#inp{display:flex;gap:.5rem;padding:.7rem 1rem;border-top:1px solid #272727}
+</style></head><body>
+<header><span class="wm">DYTIS</span><small>Human vs. The Consigliere</small></header>
+<section id="setup" class="screen on">
+<h2>Pick your fight.</h2><div class="chips" id="chips"></div>
+<input id="custom" placeholder="Or type your own topic" maxlength="200">
+<div class="row"><button class="side sel" data-s="For">I'm For</button><button class="side" data-s="Against">I'm Against</button></div>
+<button class="go" id="start" disabled>Enter the Floor</button>
+</section>
+<section id="deb" class="screen">
+<div id="bar"><span id="tp"></span><span><span id="rd"></span> <button id="camb">Camera</button></span></div>
+<video id="cam" autoplay playsinline muted></video>
+<div id="msgs"></div>
+<div id="inp"><input id="txt" placeholder="Make your case..." maxlength="500"><button class="go" id="send">Send</button></div>
+</section>
+<script>
+const TOPICS=["AI will take more jobs than it creates","Social media does more harm than good","College is no longer worth it","Remote work beats the office","Pineapple belongs on pizza"];
+const ROUNDS=3,$=id=>document.getElementById(id);
+let st={topic:"",side:"For",hist:[],round:0,busy:false};
+TOPICS.forEach(t=>{const b=document.createElement("button");b.className="chip";b.textContent=t;b.onclick=()=>{document.querySelectorAll(".chip").forEach(c=>c.classList.remove("sel"));b.classList.add("sel");st.topic=t;$("custom").value="";$("start").disabled=false};$("chips").append(b)});
+$("custom").oninput=e=>{document.querySelectorAll(".chip").forEach(c=>c.classList.remove("sel"));st.topic=e.target.value.trim();$("start").disabled=!st.topic};
+document.querySelectorAll(".side").forEach(b=>b.onclick=()=>{document.querySelectorAll(".side").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");st.side=b.dataset.s});
+function add(cls,html){const d=document.createElement("div");d.className=cls;d.innerHTML=html;$("msgs").append(d);$("msgs").scrollTop=1e9;return d}
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function sysmsg(){$("rd").textContent="Round "+Math.min(st.round+1,ROUNDS)+"/"+ROUNDS}
+$("start").onclick=()=>{$("setup").classList.remove("on");$("deb").classList.add("on");$("tp").textContent=st.topic+" ("+st.side+")";add("sys","The floor is open. Give your opening.");sysmsg();$("txt").focus()};
+async function send(){
+  const v=$("txt").value.trim();if(!v||st.busy||st.round>=ROUNDS)return;
+  st.busy=true;$("txt").value="";add("m u",esc(v));st.hist.push({role:"user",content:v});st.round++;
+  const final=st.round===ROUNDS,w=add("b",'<img src="consigliere.png" alt=""><div><div class="nm">The Consigliere · AI</div><div class="m">...</div></div>');
+  try{
+    const r=await fetch("/.netlify/functions/consigliere",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({topic:st.topic,userSide:st.side,history:st.hist,final})});
+    const d=await r.json();if(!d.reply)throw 0;
+    st.hist.push({role:"assistant",content:d.reply});
+    const el=w.querySelector(".m");el.textContent="";let i=0;
+    await new Promise(res=>{const t=setInterval(()=>{el.textContent=d.reply.slice(0,++i);$("msgs").scrollTop=1e9;if(i>=d.reply.length){clearInterval(t);res()}},18)});
+  }catch(e){w.querySelector(".m").textContent="The Consigliere is unavailable. Try again.";st.hist.pop();st.round--}
+  st.busy=false;sysmsg();
+  if(st.round>=ROUNDS){add("sys","Debate over. Run it again.");const b=document.createElement("button");b.className="go";b.textContent="New Debate";b.onclick=()=>location.reload();$("msgs").append(b)}
+}
+$("send").onclick=send;$("txt").onkeydown=e=>{if(e.key==="Enter")send()};
+$("camb").onclick=async()=>{const c=$("cam");if(c.srcObject){c.srcObject.getTracks().forEach(t=>t.stop());c.srcObject=null;c.style.display="none";return}
+ try{c.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});c.style.display="block"}catch(e){alert("Camera permission needed.")}};
+</script></body></html>
